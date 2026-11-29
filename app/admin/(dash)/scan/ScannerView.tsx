@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, CameraOff, CheckCircle2, Keyboard, Loader2, XCircle } from "lucide-react";
-import TripPicker, { TripSel } from "@/components/TripPicker";
+import TripPicker, { TripSel, todaySel } from "@/components/TripPicker";
 import { AREAS, spotLabel, timesText } from "@/lib/config";
 import { formatTripDate, tripLabel } from "@/lib/trips";
 import { Booking, bookingAmount } from "@/lib/utils";
@@ -25,7 +25,7 @@ const STYLE = {
 const READER_ID = "tare2k-reader";
 
 export default function ScannerView() {
-  const [trip, setTrip] = useState<TripSel>({ trip_code: "sat_out", trip_date: "" });
+  const [trip, setTrip] = useState<TripSel>(() => todaySel(false));
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);

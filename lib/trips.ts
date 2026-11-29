@@ -72,6 +72,11 @@ export function cairoNow(now = new Date()) {
   return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second"));
 }
 
+/** Today's date in Egypt (YYYY-MM-DD). */
+export function cairoToday(now = new Date()) {
+  return new Date(cairoNow(now)).toISOString().slice(0, 10);
+}
+
 function isoDate(ms: number) {
   return new Date(ms).toISOString().slice(0, 10);
 }

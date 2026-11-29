@@ -502,10 +502,10 @@ export default function BookingForm({ initialTrips }: { initialTrips: TripWindow
 
             <div className="rounded-2xl bg-ink p-4 text-white">
               <div className="text-sm font-extrabold">
-                {method === "instapay" ? "Send via InstaPay" : "Send from your wallet"}{priced ? ` ${total} EGP` : ""} to either number
+                {method === "instapay" ? "Send via InstaPay" : "Send from your wallet"}{priced ? ` ${total} EGP` : ""} to this number
               </div>
               <div className="text-sm text-neutral-300" dir="rtl">
-                {method === "instapay" ? "حوّل بإنستاباي على أي رقم من دول" : "حوّل من محفظتك (فودافون كاش أو أي محفظة) على أي رقم من دول"}
+                {method === "instapay" ? "حوّل بإنستاباي على الرقم ده" : "حوّل من محفظتك (فودافون كاش أو أي محفظة) على الرقم ده"}
                 {priced ? ` — المبلغ ${total} جنيه` : ""}
                 {group ? " (تحويل واحد لكل الركاب)" : ""}
               </div>
@@ -521,7 +521,7 @@ export default function BookingForm({ initialTrips }: { initialTrips: TripWindow
                 ))}
               </div>
               <div className="mt-3 text-xs text-neutral-400">
-                ✔ Both numbers accept wallet transfers and InstaPay. | الرقمين بيستقبلوا تحويل المحفظة وإنستاباي.
+                ✔ This number accepts wallet transfers and InstaPay. | الرقم ده بيستقبل تحويل المحفظة وإنستاباي.
                 <span className="block">Then upload the transfer screenshot below. | وبعدها ارفع صورة التحويل تحت.</span>
               </div>
             </div>

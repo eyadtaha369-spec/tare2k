@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, FileDown, Loader2, MapPin, RefreshCw } from "lucide-react";
-import TripPicker, { TripSel } from "@/components/TripPicker";
+import TripPicker, { TripSel, todaySel } from "@/components/TripPicker";
 import { AREAS, AREA_CODES, AreaCode, spotLabel, timesText } from "@/lib/config";
 import { DIRECTION_LABEL, formatTripDate, tripDef, tripLabel } from "@/lib/trips";
 import { Booking, PAYMENT_LABEL, bookingAmount, isCash } from "@/lib/utils";
@@ -30,7 +30,7 @@ function groupRows(rows: Booking[]): Group[] {
 }
 
 export default function ManifestView() {
-  const [trip, setTrip] = useState<TripSel>({ trip_code: "sat_out", trip_date: "" });
+  const [trip, setTrip] = useState<TripSel>(() => todaySel(false));
   const [rows, setRows] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(false);
   const [areaFilter, setAreaFilter] = useState<AreaCode | "all">("all");
@@ -38,7 +38,10 @@ export default function ManifestView() {
   const pdfRef = useRef<HTMLDivElement>(null);
 
   async function load() {
-    if (!trip.trip_date) return;
+    if (!trip.trip_date || !trip.trip_code) {
+      setRows([]);
+      return;
+    }
     setLoading(true);
     const p = new URLSearchParams({ status: "approved", ...trip });
     const j = await fetch(`/api/admin/bookings?${p}`, { cache: "no-store" }).then((r) => r.json());
@@ -100,7 +103,7 @@ export default function ManifestView() {
         <div>
           <h1 className="text-2xl font-black">Route Manifests</h1>
           <p className="text-sm text-neutral-500">كشوف الركاب حسب المنطقة ونقطة الركوب</p>
-          {trip.trip_date && <p className="mt-1 text-sm font-bold text-brand-600">{title}</p>}
+          {trip.trip_date && trip.trip_code && <p className="mt-1 text-sm font-bold text-brand-600">{title}</p>}
         </div>
         <div className="flex gap-2">
           <button onClick={load} className="btn-ghost !py-2"><RefreshCw size={15} /></button>

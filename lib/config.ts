@@ -14,14 +14,13 @@ export const BRAND = {
 // Payment details shown on the booking form
 export const PAYMENT = {
   // Company numbers that receive payments — valid for BOTH wallet transfers and InstaPay
-  receivingNumbers: ["01021848881", "01015977695"],
+  receivingNumbers: ["01021848881"],
 };
 
 // Supervisor / support WhatsApp shown on the site (international format, no +)
 // Official contact numbers (international digits, no +)
 export const CONTACTS = [
   { display: "01021848881", intl: "201021848881" },
-  { display: "+20 101 597 7695", intl: "201015977695" },
 ];
 
 export type AreaCode = "delengat" | "itay" | "damanhour" | "desounes" | "abu_hummus" | "kafr_eldawar";

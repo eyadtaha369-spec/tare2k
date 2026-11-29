@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive, Ban, Check, ExternalLink, ImageIcon, Loader2, MessageCircle, RefreshCw, RotateCcw, Trash2, Undo2, Upload, Wallet, X,
 } from "lucide-react";
-import TripPicker, { TripSel } from "@/components/TripPicker";
+import TripPicker, { TripSel, todaySel } from "@/components/TripPicker";
 import { AREAS, spotLabel, timesText } from "@/lib/config";
 import { formatTripDate, tripLabel, DIRECTION_LABEL } from "@/lib/trips";
 import {
@@ -57,7 +57,7 @@ async function compressImage(file: File): Promise<File> {
 
 export default function RequestsView() {
   const [tab, setTab] = useState<Tab>("pending");
-  const [trip, setTrip] = useState<TripSel>({ trip_code: "all", trip_date: "" });
+  const [trip, setTrip] = useState<TripSel>(() => todaySel(true));
   const [all, setAll] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function RequestsView() {
   const load = useCallback(async () => {
     setLoading(true);
     const p = new URLSearchParams({ status: "all", trip_code: trip.trip_code });
-    if (trip.trip_code !== "all" && trip.trip_date) p.set("trip_date", trip.trip_date);
+    if (trip.trip_date) p.set("trip_date", trip.trip_date);
     const r = await fetch(`/api/admin/bookings?${p}`, { cache: "no-store" });
     const j = await r.json();
     if (!r.ok) setError(j.error);
@@ -165,10 +165,10 @@ export default function RequestsView() {
     }
   }
 
-  const scopeLabel =
-    trip.trip_code === "all"
-      ? "All trips | كل الرحلات"
-      : `${tripLabel(trip.trip_code).ar} · ${trip.trip_date ? formatTripDate(trip.trip_date) : ""}`;
+  const scopeLabel = [
+    trip.trip_code === "all" ? "All trips | كل الرحلات" : tripLabel(trip.trip_code).ar,
+    trip.trip_date ? formatTripDate(trip.trip_date) : "All dates | كل الأيام",
+  ].join(" · ");
 
   return (
     <div>
@@ -187,7 +187,7 @@ export default function RequestsView() {
       </div>
 
       <div className="card mb-4 p-3">
-        <TripPicker value={trip} onChange={setTrip} allowAll />
+        <TripPicker value={trip} onChange={setTrip} allowAll allowAllDates />
       </div>
 
       {/* Trip financial summary */}

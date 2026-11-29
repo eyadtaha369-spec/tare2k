@@ -8,7 +8,7 @@ export default function SupportContacts({ compact = false, dark = false }: { com
       <div className={`mb-2 text-xs font-semibold ${dark ? "text-neutral-400" : "text-neutral-500"}`}>
         Need help? Call or WhatsApp us | للاستفسار كلمنا أو واتساب
       </div>
-      <div className={`grid gap-2 ${compact ? "" : "sm:grid-cols-2"}`}>
+      <div className={`grid gap-2 ${!compact && CONTACTS.length > 1 ? "sm:grid-cols-2" : ""} ${!compact ? "max-w-md" : ""}`}>
         {CONTACTS.map((c) => (
           <div key={c.intl}
             className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 ${dark ? "bg-white/10" : "bg-white ring-1 ring-black/10"}`}>
