@@ -72,14 +72,6 @@ export async function POST(req: Request) {
     receiptData = { base64: Buffer.from(await receipt.arrayBuffer()).toString("base64"), mimeType: receipt.type };
   }
 
-  // Group and cash bookings need the updated Apps Script (v3+). Refuse cleanly on an older script.
-  if (passengers.length > 1 || cash) {
-    const v = await sheets<{ version: number }>("version").catch(() => null);
-    if (!v || v.version < 3) {
-      return bad("Group and cash bookings are temporarily unavailable. Please book one seat paid by transfer, or try again later.", 503);
-    }
-  }
-
   try {
     const r = await sheets<{ id: string; ids: string[] }>("createBooking", {
       // first passenger at the top level too, so an older Apps Script still saves single bookings correctly
@@ -96,6 +88,11 @@ export async function POST(req: Request) {
       passengers,
       receipt: receiptData,
     });
+    // An Apps Script older than the group-booking version saves only the first passenger — flag it loudly
+    if (passengers.length > 1 && (r.ids?.length ?? 1) < passengers.length) {
+      console.error("Apps Script saved fewer passengers than sent — update apps-script/Code.gs", r);
+      return bad("Only the first passenger was saved. Please contact us on WhatsApp to add the others.", 500);
+    }
     return NextResponse.json({
       ok: true, id: r.id, ids: r.ids, tripDate: win.tripDate,
       total: passengers.reduce((a, p) => a + p.amount, 0), seats: passengers.length,

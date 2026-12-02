@@ -127,10 +127,11 @@ export const PAYMENT_LABEL = {
 export type PaymentMethod = keyof typeof PAYMENT_LABEL;
 export const isCash = (b: { payment_method: string }) => b.payment_method === "cash_on_bus";
 
+/** Public site address used in QR codes and WhatsApp links. */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://tare2k.eyadtaha369.workers.dev").replace(/\/$/, "");
+
 export function siteUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  if (typeof window !== "undefined") return window.location.origin;
-  return "";
+  return SITE_URL;
 }
 
 export function whatsappPassLink(b: Booking) {
