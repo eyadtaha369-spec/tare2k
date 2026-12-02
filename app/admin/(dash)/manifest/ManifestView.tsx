@@ -35,6 +35,7 @@ export default function ManifestView() {
   const [loading, setLoading] = useState(false);
   const [areaFilter, setAreaFilter] = useState<AreaCode | "all">("all");
   const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const pdfRef = useRef<HTMLDivElement>(null);
 
   async function load() {
@@ -44,7 +45,9 @@ export default function ManifestView() {
     }
     setLoading(true);
     const p = new URLSearchParams({ status: "approved", ...trip });
-    const j = await fetch(`/api/admin/bookings?${p}`, { cache: "no-store" }).then((r) => r.json());
+    const r = await fetch(`/api/admin/bookings?${p}`, { cache: "no-store" });
+    const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    setError(r.ok ? null : j.error || `HTTP ${r.status}`);
     setRows(j.bookings ?? []);
     setLoading(false);
   }
@@ -124,6 +127,12 @@ export default function ManifestView() {
           ))}
         </div>
       </div>
+
+      {error && (
+        <div className="mb-4 rounded-xl bg-red-100 p-3 text-sm font-semibold text-red-800">
+          Couldn&apos;t load passengers: {error}
+        </div>
+      )}
 
       {/* Summary */}
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5">

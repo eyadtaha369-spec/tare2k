@@ -47,8 +47,8 @@ export default function ArchiveView() {
   async function load() {
     setLoading(true);
     const r = await fetch("/api/admin/bookings?status=all&trip_code=all&archived=archived", { cache: "no-store" });
-    const j = await r.json();
-    if (!r.ok) setError(j.error);
+    const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    setError(r.ok ? null : j.error || `HTTP ${r.status}`);
     setRows(j.bookings ?? []);
     setLoading(false);
   }

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE } from "@/lib/session";
 
+export const dynamic = "force-dynamic";
+
 function cleared(res: NextResponse) {
   res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0 });
   return res;

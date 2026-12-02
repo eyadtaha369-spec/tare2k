@@ -72,8 +72,8 @@ export default function RequestsView() {
     const p = new URLSearchParams({ status: "all", trip_code: trip.trip_code });
     if (trip.trip_date) p.set("trip_date", trip.trip_date);
     const r = await fetch(`/api/admin/bookings?${p}`, { cache: "no-store" });
-    const j = await r.json();
-    if (!r.ok) setError(j.error);
+    const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    setError(r.ok ? null : j.error || `HTTP ${r.status}`);
     setAll(j.bookings ?? []);
     setLoading(false);
   }, [trip]);

@@ -8,8 +8,9 @@ export async function getWindows() {
   let overrides: Ov[] = [];
   try {
     overrides = (await sheets<{ overrides: Ov[] }>("getOverrides")).overrides ?? [];
-  } catch {
-    // Backend unavailable — fall back to the automatic schedule.
+  } catch (e) {
+    // Backend unavailable — fall back to the automatic schedule, but say why in the logs.
+    console.error("[windows] getOverrides failed:", (e as Error).message);
   }
   return computeWindows(overrides);
 }

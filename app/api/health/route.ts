@@ -1,14 +1,34 @@
 import { NextResponse } from "next/server";
 import { sheets } from "@/lib/sheets";
+import { getStaff } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-/** Quick check that the Google Sheets backend is reachable. */
+/**
+ * Connection check for the Google Sheets backend. Shows which settings are present (never their
+ * values), the Apps Script version and the exact error if a call fails — handy after a redeploy.
+ */
 export async function GET() {
+  const env = {
+    APPS_SCRIPT_URL: !!process.env.APPS_SCRIPT_URL,
+    APPS_SCRIPT_URL_ends_with_exec: !!process.env.APPS_SCRIPT_URL?.trim().endsWith("/exec"),
+    APPS_SCRIPT_SECRET: !!process.env.APPS_SCRIPT_SECRET,
+    SESSION_SECRET: !!process.env.SESSION_SECRET,
+    ADMIN_PASSWORD: !!process.env.ADMIN_PASSWORD,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "(not set — using default)",
+  };
+  const out: Record<string, unknown> = { env };
   try {
-    await sheets("getOverrides");
-    return NextResponse.json({ sheets: "connected" });
+    const { bookings } = await sheets<{ bookings: unknown[] }>("listBookings", { status: "all", archived: "active" });
+    out.sheets = "connected";
+    // Booking count only for a logged-in admin
+    if ((await getStaff().catch(() => null))?.role === "admin") out.activeBookings = bookings.length;
   } catch (e) {
-    return NextResponse.json({ sheets: "error", message: (e as Error).message }, { status: 503 });
+    out.sheets = "error";
+    out.message = (e as Error).message;
+    return NextResponse.json(out, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
+  out.appsScriptVersion = await sheets<{ version: number }>("version").then((v) => v.version).catch(() => "old (no version action)");
+  return NextResponse.json(out, { headers: { "Cache-Control": "no-store" } });
 }
