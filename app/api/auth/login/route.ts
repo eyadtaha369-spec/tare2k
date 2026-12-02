@@ -3,6 +3,7 @@ import { timingSafeEqual } from "crypto";
 import { SESSION_COOKIE, signSession, Staff } from "@/lib/session";
 import { sheets } from "@/lib/sheets";
 import { verifyPassword } from "@/lib/password";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,10 @@ export async function POST(req: Request) {
   let staff: Omit<Staff, "exp"> | null = null;
   let hours = 24 * 14;
 
-  const adminUser = (process.env.ADMIN_USERNAME || "admin").toLowerCase();
+  const adminUser = (env("ADMIN_USERNAME") || "admin").toLowerCase();
   if (username === adminUser) {
-    if (!same(password, process.env.ADMIN_PASSWORD)) return fail();
-    staff = { uid: "admin", role: "admin", name: process.env.ADMIN_NAME || "Admin" };
+    if (!same(password, env("ADMIN_PASSWORD"))) return fail();
+    staff = { uid: "admin", role: "admin", name: env("ADMIN_NAME") || "Admin" };
   } else {
     let user: UserRow | null = null;
     try {

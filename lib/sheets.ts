@@ -1,4 +1,5 @@
 import "server-only";
+import { env } from "./env";
 
 /** Error from the Google Apps Script backend, with enough detail to diagnose it. */
 export class SheetsError extends Error {
@@ -33,8 +34,8 @@ async function post(url: string, body: string) {
 
 /** Calls the Google Apps Script backend. Server-side only (holds the secret). Never fails silently. */
 export async function sheets<T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const url = process.env.APPS_SCRIPT_URL;
-  const secret = process.env.APPS_SCRIPT_SECRET;
+  const url = env("APPS_SCRIPT_URL")?.trim();
+  const secret = env("APPS_SCRIPT_SECRET")?.trim();
   const missing = [!url && "APPS_SCRIPT_URL", !secret && "APPS_SCRIPT_SECRET"].filter(Boolean);
   if (missing.length) {
     const err = new SheetsError(`Google Sheets backend is not configured: missing ${missing.join(", ")}.`, action);

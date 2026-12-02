@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/auth";
 import { sheets } from "@/lib/sheets";
 import { hashPassword } from "@/lib/password";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   if (!/^[a-z0-9._@+-]{3,60}$/.test(username)) {
     return NextResponse.json({ error: "Username/email: 3+ characters, letters, numbers, . _ @ - only." }, { status: 400 });
   }
-  if (username === (process.env.ADMIN_USERNAME || "admin").toLowerCase()) {
+  if (username === (env("ADMIN_USERNAME") || "admin").toLowerCase()) {
     return NextResponse.json({ error: "That username is reserved." }, { status: 400 });
   }
   if (password.length < 6) return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });

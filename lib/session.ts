@@ -1,4 +1,5 @@
 // Signed staff session cookie (HMAC-SHA256). Works in Edge middleware and Node.
+import { env } from "./env";
 export const SESSION_COOKIE = "tare2k_staff";
 export type StaffRole = "admin" | "supervisor";
 export type Staff = { uid: string; role: StaffRole; name: string; exp: number };
@@ -16,7 +17,7 @@ function fromB64url(s: string) {
 }
 
 async function key() {
-  const secret = process.env.SESSION_SECRET;
+  const secret = env("SESSION_SECRET");
   if (!secret || secret.length < 16) throw new Error("SESSION_SECRET is missing or too short.");
   return crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
