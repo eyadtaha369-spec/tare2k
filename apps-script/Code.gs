@@ -70,7 +70,7 @@ function doPost(e) {
 }
 
 var ACTIONS = {
-  version: function () { return { version: 3 }; },
+  version: function () { return { version: 4 }; },
   createBooking: createBooking_,
   listBookings: listBookings_,
   findByToken: findByToken_,
@@ -83,6 +83,7 @@ var ACTIONS = {
   processRefund: processRefund_,
   getRefundReceipt: getRefundReceipt_,
   archiveAll: archiveAll_,
+  restoreBookings: restoreBookings_,
   updateGroupStatus: updateGroupStatus_,
   deleteBooking: deleteBooking_,
   listUsers: listUsers_,
@@ -277,28 +278,71 @@ function processRefund_(p) {
   }
 }
 
-/** "Start new week": archives every active booking in one batch. Nothing is deleted. */
+/**
+ * "Archive completed & scanned": archives ONLY bookings that are finished —
+ *   (1) already scanned/boarded (checked_in_at set), or
+ *   (2) for a trip date before today (p.today, Egypt date YYYY-MM-DD).
+ * Un-scanned bookings for today or a future trip are never touched. Nothing is deleted.
+ */
 function archiveAll_(p) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.today || '')) return { error: 'Missing today date.' };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var sh = sheet_(BOOKINGS);
     var last = sh.getLastRow();
-    if (last < 2) return { archived: 0 };
+    if (last < 2) return { archived: 0, kept: 0 };
+    var rows = sh.getRange(2, 1, last - 1, COLS.length).getValues();
+    var iDate = COLS.indexOf('trip_date'), iChk = COLS.indexOf('checked_in_at');
     var colArch = COLS.indexOf('is_archived') + 1;
     var range = sh.getRange(2, colArch, last - 1, 3); // is_archived, archived_at, archive_batch
-    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
     var vals = range.getValues();
     var now = new Date().toISOString();
     var batch = p.batch || now.slice(0, 10);
-    var n = 0;
-    for (var i = 0; i < vals.length; i++) {
-      if (!ids[i][0] || str_(vals[i][0]) === 'TRUE') continue;
+    var n = 0, kept = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i][0] || str_(vals[i][0]) === 'TRUE') continue;
+      var done = !!str_(rows[i][iChk]) || str_(rows[i][iDate]) < p.today;
+      if (!done) { kept++; continue; }
       vals[i] = ['TRUE', now, batch];
       n++;
     }
     range.setNumberFormat('@').setValues(vals);
-    return { archived: n, batch: batch };
+    return { archived: n, kept: kept, batch: batch };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Brings archived bookings back to the active dashboard.
+ *   p.ids      → restore these bookings
+ *   p.upcoming → restore every archived, un-scanned booking with trip_date >= p.today
+ */
+function restoreBookings_(p) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = sheet_(BOOKINGS);
+    var last = sh.getLastRow();
+    if (last < 2) return { restored: 0 };
+    var rows = sh.getRange(2, 1, last - 1, COLS.length).getValues();
+    var iDate = COLS.indexOf('trip_date'), iChk = COLS.indexOf('checked_in_at');
+    var range = sh.getRange(2, COLS.indexOf('is_archived') + 1, last - 1, 3);
+    var vals = range.getValues();
+    var ids = {};
+    (p.ids || []).forEach(function (id) { ids[id] = true; });
+    var n = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (str_(vals[i][0]) !== 'TRUE') continue;
+      var id = str_(rows[i][0]);
+      var upcoming = p.upcoming && p.today && str_(rows[i][iDate]) >= p.today && !str_(rows[i][iChk]);
+      if (!ids[id] && !upcoming) continue;
+      vals[i] = ['', '', ''];
+      n++;
+    }
+    range.setNumberFormat('@').setValues(vals);
+    return { restored: n };
   } finally {
     lock.releaseLock();
   }

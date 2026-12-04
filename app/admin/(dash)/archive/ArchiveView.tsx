@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, FileDown, Loader2, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronUp, FileDown, Loader2, RefreshCw, Undo2 } from "lucide-react";
 import { AREAS } from "@/lib/config";
-import { formatTripDate, tripLabel } from "@/lib/trips";
+import { cairoToday, formatTripDate, tripLabel } from "@/lib/trips";
 import { Booking, PAYMENT_LABEL, bookingAmount, egp, isCollected, tripFinance } from "@/lib/utils";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -74,6 +74,26 @@ export default function ArchiveView() {
   }, [rows]);
 
   const total = useMemo(() => tripFinance(rows), [rows]);
+  const today = cairoToday();
+  const upcoming = useMemo(() => rows.filter((b) => b.trip_date >= today && !b.checked_in_at), [rows, today]);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function restore(body: { ids?: string[]; upcoming?: boolean }, key: string, label: string) {
+    setRestoring(key);
+    setError(null);
+    setNotice(null);
+    const r = await fetch("/api/admin/archive/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    setRestoring(null);
+    if (!r.ok) return setError(j.error || "Restore failed.");
+    setNotice(`✅ ${j.restored} booking(s) restored to the active dashboard${label}. | تم الاسترجاع`);
+    load();
+  }
 
   return (
     <div>
@@ -84,6 +104,16 @@ export default function ArchiveView() {
         </div>
         <div className="flex gap-2">
           <button onClick={load} className="btn-ghost !py-2"><RefreshCw size={15} /></button>
+          <button
+            disabled={!upcoming.length || restoring === "upcoming"}
+            onClick={() => {
+              if (confirm(`Restore ${upcoming.length} upcoming un-scanned booking(s) (trip date today or later) to the active dashboard?\n\nاسترجاع الحجوزات القادمة؟`))
+                restore({ upcoming: true }, "upcoming", "");
+            }}
+            className="btn-primary !py-2">
+            {restoring === "upcoming" ? <Loader2 size={15} className="animate-spin" /> : <Undo2 size={15} />}
+            Restore Upcoming Bookings ({upcoming.length}) <span className="opacity-80">| استرجاع القادمة</span>
+          </button>
           <button disabled={!rows.length} onClick={() => download("TARE2K-archive-all.csv", toCsv(rows))} className="btn-dark !py-2">
             <FileDown size={15} /> Export all (CSV)
           </button>
@@ -91,6 +121,13 @@ export default function ArchiveView() {
       </div>
 
       {error && <div className="mb-3 rounded-xl bg-red-100 p-3 text-sm font-semibold text-red-800">{error}</div>}
+      {notice && <div className="mb-3 rounded-xl bg-emerald-100 p-3 text-sm font-semibold text-emerald-800">{notice}</div>}
+      {upcoming.length > 0 && (
+        <div className="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
+          ⚠️ {upcoming.length} archived booking(s) are for trips that haven&apos;t happened yet. Use &quot;Restore Upcoming Bookings&quot; to bring them back.
+          <span className="block font-normal" dir="rtl">في حجوزات لرحلات لسه مجتش اتأرشفت — استرجعها من الزرار.</span>
+        </div>
+      )}
 
       {!loading && rows.length > 0 && (
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -139,10 +176,10 @@ export default function ArchiveView() {
                 </div>
                 {isOpen && (
                   <div className="overflow-x-auto border-t border-neutral-100">
-                    <table className="w-full min-w-[760px] text-sm">
+                    <table className="w-full min-w-[860px] text-sm">
                       <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
                         <tr>
-                          {["Trip", "Name", "Phone", "Area / Stop", "Status", "Paid", "Refund"].map((h) => (
+                          {["Trip", "Name", "Phone", "Area / Stop", "Status", "Paid", "Refund", ""].map((h) => (
                             <th key={h} className="px-3 py-2 font-semibold">{h}</th>
                           ))}
                         </tr>
@@ -157,6 +194,12 @@ export default function ArchiveView() {
                             <td className="px-3 py-2">{STATUS_LABEL[b.status] ?? b.status}{b.checked_in_at && " ✓"}</td>
                             <td className="px-3 py-2">{isCollected(b) ? egp(bookingAmount(b)) : "—"}</td>
                             <td className="px-3 py-2">{b.refund_amount ? egp(Number(b.refund_amount)) : "—"}</td>
+                            <td className="px-3 py-2 text-right">
+                              <button disabled={restoring === b.id} onClick={() => restore({ ids: [b.id] }, b.id, ` (${b.full_name})`)}
+                                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold ring-1 ${b.trip_date >= today && !b.checked_in_at ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink ring-black/10 hover:bg-neutral-100"}`}>
+                                {restoring === b.id ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />} Restore | استرجاع
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>

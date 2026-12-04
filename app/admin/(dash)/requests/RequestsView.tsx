@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import TripPicker, { TripSel, todaySel } from "@/components/TripPicker";
 import { AREAS, spotLabel, timesText } from "@/lib/config";
-import { formatTripDate, tripLabel, DIRECTION_LABEL } from "@/lib/trips";
+import { cairoToday, formatTripDate, tripLabel, DIRECTION_LABEL } from "@/lib/trips";
 import {
   Booking, BookingStatus, PAYMENT_LABEL, bookingAmount, isCash, egp, tripFinance, whatsappPassLink, whatsappRefundLink,
   whatsappRejectLink,
@@ -101,29 +101,37 @@ export default function RequestsView() {
   }
 
   const [archiving, setArchiving] = useState(false);
-  async function startNewWeek() {
+  async function archiveCompleted() {
     setError(null);
-    // Count everything active (all trips) so the admin knows exactly what will be archived
+    // Preview exactly what will move: scanned bookings + bookings for trips before today. Upcoming ones stay.
     const j = await fetch(`/api/admin/bookings?status=all&trip_code=all`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     const active: Booking[] = j?.bookings ?? [];
-    if (!active.length) return alert("There are no active bookings to archive. | لا توجد حجوزات حالية.");
-    const c = (s: string) => active.filter((b) => b.status === s).length;
+    const today = cairoToday();
+    const done = active.filter((b) => !!b.checked_in_at || b.trip_date < today);
+    const kept = active.length - done.length;
+    if (!done.length) {
+      return alert(
+        `Nothing to archive yet — no scanned bookings and no past trips.\n${kept} upcoming booking(s) stay active.\n\nلا توجد رحلات منتهية للأرشفة.`,
+      );
+    }
+    const c = (s: string) => done.filter((b) => b.status === s).length;
     const warn = [
-      c("pending") ? `⚠️ ${c("pending")} pending request(s) not reviewed yet` : "",
+      c("pending") ? `⚠️ ${c("pending")} past pending request(s) never reviewed` : "",
       c("refund_requested") ? `⚠️ ${c("refund_requested")} refund request(s) not processed yet` : "",
     ].filter(Boolean).join("\n");
     const msg =
-      `Start a new week?\n\nAll ${active.length} current bookings will move to the Archive. ` +
-      `Requests, Manifests and seat counts will reset to 0. Nothing is deleted — you can still view and export them in the Archive tab.` +
-      (warn ? `\n\n${warn}\n(They can still be found in the Archive.)` : "") +
-      `\n\nتصفير وبدء أسبوع جديد؟ كل الحجوزات الحالية هتتنقل للأرشيف.`;
+      `Archive completed & scanned bookings?\n\n` +
+      `✔ ${done.length} booking(s) will move to the Archive (already scanned, or trip date before today).\n` +
+      `✔ ${kept} upcoming un-scanned booking(s) for today or later will STAY active.\n` +
+      (warn ? `\n${warn}\n` : "") +
+      `\nNothing is deleted — you can restore from the Archive tab.\n\nأرشفة الرحلات المنتهية؟ الحجوزات القادمة هتفضل زي ما هي.`;
     if (!confirm(msg)) return;
     setArchiving(true);
     const r = await fetch("/api/admin/archive", { method: "POST" });
     const res = await r.json().catch(() => ({}));
     setArchiving(false);
     if (!r.ok) return setError(res.error || "Archive failed.");
-    alert(`✅ ${res.archived} booking(s) archived. The new week starts clean. | تم بدء أسبوع جديد`);
+    alert(`✅ ${res.archived} completed booking(s) archived. ${res.kept ?? kept} upcoming booking(s) kept active. | تم أرشفة الرحلات المنتهية`);
     load();
   }
 
@@ -179,9 +187,9 @@ export default function RequestsView() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={load} className="btn-ghost !py-2"><RefreshCw size={15} /> Refresh</button>
-          <button onClick={startNewWeek} disabled={archiving} className="btn-dark !py-2">
+          <button onClick={archiveCompleted} disabled={archiving} className="btn-dark !py-2">
             {archiving ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />}
-            Start New Week <span className="opacity-70">| تصفير وبدء أسبوع جديد</span>
+            Archive Completed & Scanned Bookings <span className="opacity-70">| أرشفة الرحلات المنتهية</span>
           </button>
         </div>
       </div>
