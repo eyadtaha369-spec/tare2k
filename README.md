@@ -90,7 +90,8 @@ Enforced both in the UI and on the server (`/api/bookings`), so a closed trip ca
 - **Group bookings:** up to 10 passengers per submission, one receipt for the total. Each passenger becomes their own row (linked by `group_id`) with their own QR pass and WhatsApp button. Admins can **Approve group** in one click.
 
 
-- **Requests → "Start New Week / تصفير وبدء أسبوع جديد"** archives every current booking in one batch (nothing is deleted). Requests, Manifests, the finance bar and seat counts reset to 0.
+- **Requests → "Archive Completed & Scanned Bookings / أرشفة الرحلات المنتهية"** archives ONLY bookings already scanned, or whose trip date is before today (Egypt time). Un-scanned bookings for today or later always stay active. Nothing is deleted. Requires Apps Script v4+ (refuses to run on an older script, which would archive everything).
+- **Archive → Restore / استرجاع** on any booking, plus **Restore Upcoming Bookings** for every archived, un-scanned booking for today or later.
 - **Archive / الأرشيف** shows each past week with collected / refunded / net totals, the full booking list, and CSV export (opens in Excel with Arabic).
 - Archived passes no longer scan, and can't be cancelled.
 - **Delete (حذف)** on any booking permanently removes the row and moves its receipt images to Drive trash.
